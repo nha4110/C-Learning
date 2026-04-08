@@ -1,88 +1,62 @@
+#pragma once
+
 #include <iostream>
 #include <optional>
-#include <cassert>
 
 template <typename T>
-class DynamicQueue {
+class FlexStack {
 private:
-    T* fElements;
-    size_t fFirstIndex;
-    size_t fLastIndex;
-    size_t fCurrentSize;
+    /* --- DATA MEMBERS --- */
+    
+    T fDataPtr;
+    size_t fTopIndex;
+    size_t fMaxCapacity;
 
-    // --- 2a: RESIZE LOGIC ---
-    void resize(size_t aNewSize) {
-        // 1. Create a brand new "Warehouse" (Heap array)
-        T* lNewWarehouse = new T[aNewSize];
+    /* --- PRIVATE ENGINE --- */
 
-        // 2. Move items from the old warehouse to the NEW one
-        // We start placing items at index 0 in the new warehouse
-        size_t lOldCount = fLastIndex - fFirstIndex;
-        for (size_t i = 0; i < lOldCount; i++) {
-            lNewWarehouse[i] = fElements[fFirstIndex + i];
-        }
+    // Method: change_size | Parameter: size_t aNewSize
+    // Instructions: 
+    // 1. Allocate new memory.
+    // 2. Loop through and move items from fDataPtr to the new memory.
+    // 3. Delete the old memory.
+    // 4. Update the pointer, fTopIndex (if needed), and fMaxCapacity.
+    
+    void change_size(size_t aNewSize);
 
-        // 3. Burn down the old warehouse (Free memory)
-        delete[] fElements;
+    // Method: grow_if_full
+    // Instructions: If fTopIndex has reached fMaxCapacity, double the size.
+    void grow_if_full();
 
-        // 4. Update the records
-        fElements = lNewWarehouse;
-        fCurrentSize = aNewSize;
-        fFirstIndex = 0;        // Reset to start
-        fLastIndex = lOldCount; // Next free slot is right after the data
-    }
-
-    // --- 2b: ENSURE CAPACITY ---
-    void ensure_capacity() {
-        // If the next free slot (LastIndex) is outside our warehouse...
-        if (fLastIndex >= fCurrentSize) {
-            // Double the size (Dr. Lumpe's O(1) trick!)
-            resize(fCurrentSize * 2);
-        }
-    }
-
-    // --- 2c: ADJUST CAPACITY ---
-    void adjust_capacity() {
-        size_t lActiveElements = fLastIndex - fFirstIndex;
-        // If we are using less than 1/4 of the warehouse, shrink it!
-        if (lActiveElements <= fCurrentSize / 4 && fCurrentSize > 1) {
-            resize(fCurrentSize / 2);
-        }
-    }
+    // Method: shrink_if_empty
+    // Instructions: If fTopIndex is 1/4 of fMaxCapacity, halve the size.
+    void shrink_if_empty();
 
 public:
-    // --- 2d: CONSTRUCTOR ---
-    DynamicQueue() : 
-        fElements(new T[1]), // Start with a small room for 1 item
-        fFirstIndex(0), 
-        fLastIndex(0), 
-        fCurrentSize(1) 
-    {}
+    /* --- CANONICAL METHODS --- */
 
-    ~DynamicQueue() noexcept {
-        delete[] fElements;
-    }
+    // Default Constructor
+    // Instructions: Initialize fDataPtr to a new array of size 1. Set indices to 0.
+    FlexStack();
 
-    // --- 2g: ENQUEUE ---
-    void enqueue(const T& aValue) {
-        ensure_capacity();           // Make sure there is room
-        fElements[fLastIndex] = aValue; // Put item in the "Next Free Slot"
-        fLastIndex++;                // Move the marker forward
-    }
+    // Destructor
+    // Instructions: Clean up the heap memory. Mark as noexcept.
+    ~FlexStack() noexcept;
 
-    // --- 2h: DEQUEUE ---
-    void dequeue() {
-        if (fFirstIndex < fLastIndex) {
-            fFirstIndex++;           // Just move the front marker forward
-            adjust_capacity();       // See if the warehouse is now too big
-        }
-    }
+    // Disable Copying
+    // Instructions: delete the Copy Constructor and Copy Assignment.
 
-    // --- 2f: TOP ---
-    std::optional<T> top() const noexcept {
-        if (fFirstIndex == fLastIndex) {
-            return std::nullopt;     // Empty!
-        }
-        return fElements[fFirstIndex]; // Look at the front
-    }
+
+    /* --- STACK OPERATIONS --- */
+
+    // Method: push | Parameter: const T& aItem
+    // Instructions: Grow if needed, then place aItem at fTopIndex and increment.
+    void push(const T& aItem);
+
+    // Method: pop
+    // Instructions: Decrement fTopIndex (if not 0) and check if you should shrink.
+    void pop();
+
+    // Method: peek
+    // Instructions: Return the item at (fTopIndex - 1) using std::optional.
+    std::optional<T> peek() const noexcept;
 };
