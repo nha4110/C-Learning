@@ -4,59 +4,66 @@
 #include <optional>
 
 template <typename T>
-class FlexStack {
+class SecureStorage {
 private:
     /* --- DATA MEMBERS --- */
     
-    T fDataPtr;
-    size_t fTopIndex;
-    size_t fMaxCapacity;
-
-    /* --- PRIVATE ENGINE --- */
-
-    // Method: change_size | Parameter: size_t aNewSize
-    // Instructions: 
-    // 1. Allocate new memory.
-    // 2. Loop through and move items from fDataPtr to the new memory.
-    // 3. Delete the old memory.
-    // 4. Update the pointer, fTopIndex (if needed), and fMaxCapacity.
+    // Member Name: fStore | Type: T*
+    // Purpose: Pointer to the dynamic array on the HEAP.
     
-    void change_size(size_t aNewSize);
+    // Member Name: fCount | Type: size_t
+    // Purpose: Tracks how many items are actually in the storage.
+    
+    // Member Name: fTotalSpace | Type: size_t
+    // Purpose: Tracks the total capacity of the allocated array.
 
-    // Method: grow_if_full
-    // Instructions: If fTopIndex has reached fMaxCapacity, double the size.
-    void grow_if_full();
 
-    // Method: shrink_if_empty
-    // Instructions: If fTopIndex is 1/4 of fMaxCapacity, halve the size.
-    void shrink_if_empty();
+    /* --- PRIVATE ENGINE (The "Engine" logic) --- */
+
+    // Method Name: adjust_memory | Parameter: size_t aNewCapacity
+    // Logic: 
+    // 1. Create a LOCAL temporary pointer (e.g., T* lTemp) and 'new' the aNewCapacity.
+    // 2. Use a 'for' loop to copy everything from 'fStore' into 'lTemp'.
+    // 3. 'delete[]' the old 'fStore'.
+    // 4. Point 'fStore' to 'lTemp'.
+    // 5. Update 'fTotalSpace' to 'aNewCapacity'.
+    void adjust_memory(size_t aNewCapacity);
+
+    // Method Name: verify_growth
+    // Logic: If 'fCount' is equal to 'fTotalSpace', call 'adjust_memory' with double size.
+    void verify_growth();
+
+    // Method Name: verify_shrinkage
+    // Logic: If 'fCount' is less than or equal to 'fTotalSpace' / 4, halve the size.
+    void verify_shrinkage();
+
 
 public:
-    /* --- CANONICAL METHODS --- */
+    /* --- CANONICAL METHODS (Question 4c) --- */
 
     // Default Constructor
-    // Instructions: Initialize fDataPtr to a new array of size 1. Set indices to 0.
-    FlexStack();
+    // Logic: Initialize fStore to 'new T[1]', fCount to 0, fTotalSpace to 1.
+    SecureStorage();
 
     // Destructor
-    // Instructions: Clean up the heap memory. Mark as noexcept.
-    ~FlexStack() noexcept;
+    // Logic: 'delete[]' the fStore memory. Must be 'noexcept'.
+    ~SecureStorage() noexcept;
 
     // Disable Copying
-    // Instructions: delete the Copy Constructor and Copy Assignment.
+    // Logic: Use '= delete' for Copy Constructor and Copy Assignment.
 
 
-    /* --- STACK OPERATIONS --- */
+    /* --- OPERATIONS --- */
 
-    // Method: push | Parameter: const T& aItem
-    // Instructions: Grow if needed, then place aItem at fTopIndex and increment.
-    void push(const T& aItem);
+    // Method Name: insert | Parameter: const T& aValue
+    // Logic: 1. verify_growth() | 2. Put aValue at index fCount | 3. Increment fCount.
+    void insert(const T& aValue);
 
-    // Method: pop
-    // Instructions: Decrement fTopIndex (if not 0) and check if you should shrink.
-    void pop();
+    // Method Name: remove
+    // Logic: 1. If fCount > 0, decrement fCount | 2. verify_shrinkage().
+    void remove();
 
-    // Method: peek
-    // Instructions: Return the item at (fTopIndex - 1) using std::optional.
-    std::optional<T> peek() const noexcept;
+    // Method Name: retrieve | Returns: std::optional<T>
+    // Logic: If empty, return nullopt. Otherwise, return the LAST item inserted (fCount - 1).
+    std::optional<T> retrieve() const noexcept;
 };
