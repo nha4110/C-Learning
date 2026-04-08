@@ -8,16 +8,9 @@ class SecureStorage {
 private:
     /* --- DATA MEMBERS --- */
     
-    // Member Name: fStore | Type: T*
-    // Purpose: Pointer to the dynamic array on the HEAP.
-    
-    // Member Name: fCount | Type: size_t
-    // Purpose: Tracks how many items are actually in the storage.
-    
-    // Member Name: fTotalSpace | Type: size_t
-    // Purpose: Tracks the total capacity of the allocated array.
-
-
+    T* fStore;
+    size_t fCount;
+    size_t fTotalSpace;
     /* --- PRIVATE ENGINE (The "Engine" logic) --- */
 
     // Method Name: adjust_memory | Parameter: size_t aNewCapacity
@@ -27,7 +20,9 @@ private:
     // 3. 'delete[]' the old 'fStore'.
     // 4. Point 'fStore' to 'lTemp'.
     // 5. Update 'fTotalSpace' to 'aNewCapacity'.
-    void adjust_memory(size_t aNewCapacity);
+    void adjust_memory(size_t aNewCapacity) {
+
+}
 
     // Method Name: verify_growth
     // Logic: If 'fCount' is equal to 'fTotalSpace', call 'adjust_memory' with double size.
