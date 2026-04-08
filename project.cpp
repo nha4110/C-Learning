@@ -1,50 +1,88 @@
-/* * File: DefaultConstructorLab.cpp
- * Goal: Implement and understand the role of a Default Constructor 
- * in a resource-managing class.
- */
-
 #include <iostream>
-#include <string>
+#include <optional>
+#include <cassert>
 
 template <typename T>
-class SmartBuffer {
+class DynamicQueue {
 private:
-    T* fData;
-    size_t fCapacity;
-    size_t fCount;
+    T* fElements;
+    size_t fFirstIndex;
+    size_t fLastIndex;
+    size_t fCurrentSize;
+
+    // --- 2a: RESIZE LOGIC ---
+    void resize(size_t aNewSize) {
+        // 1. Create a brand new "Warehouse" (Heap array)
+        T* lNewWarehouse = new T[aNewSize];
+
+        // 2. Move items from the old warehouse to the NEW one
+        // We start placing items at index 0 in the new warehouse
+        size_t lOldCount = fLastIndex - fFirstIndex;
+        for (size_t i = 0; i < lOldCount; i++) {
+            lNewWarehouse[i] = fElements[fFirstIndex + i];
+        }
+
+        // 3. Burn down the old warehouse (Free memory)
+        delete[] fElements;
+
+        // 4. Update the records
+        fElements = lNewWarehouse;
+        fCurrentSize = aNewSize;
+        fFirstIndex = 0;        // Reset to start
+        fLastIndex = lOldCount; // Next free slot is right after the data
+    }
+
+    // --- 2b: ENSURE CAPACITY ---
+    void ensure_capacity() {
+        // If the next free slot (LastIndex) is outside our warehouse...
+        if (fLastIndex >= fCurrentSize) {
+            // Double the size (Dr. Lumpe's O(1) trick!)
+            resize(fCurrentSize * 2);
+        }
+    }
+
+    // --- 2c: ADJUST CAPACITY ---
+    void adjust_capacity() {
+        size_t lActiveElements = fLastIndex - fFirstIndex;
+        // If we are using less than 1/4 of the warehouse, shrink it!
+        if (lActiveElements <= fCurrentSize / 4 && fCurrentSize > 1) {
+            resize(fCurrentSize / 2);
+        }
+    }
 
 public:
-    // --- TASK 1: THE DEFAULT CONSTRUCTOR ---
-    // 1. Name: SmartBuffer
-    // 2. Use a Member Initialization List (the part after the colon ':')
-    // 3. Set fData to a null pointer.
-    // 4. Set fCapacity and fCount to zero.
-    // 5. Mark it so it guarantees it won't throw exceptions.
-    // WRITE YOUR CONSTRUCTOR BELOW:
-    SmartBuffer::SmartBuffer(): 
-    
-    // --- TASK 2: UTILITY METHOD ---
-    // Implement a simple function to check if the buffer is empty.
-    // This helps verify if your constructor did its job.
-    bool isEmpty() const {
-        // Return true if fData is null AND count is 0
+    // --- 2d: CONSTRUCTOR ---
+    DynamicQueue() : 
+        fElements(new T[1]), // Start with a small room for 1 item
+        fFirstIndex(0), 
+        fLastIndex(0), 
+        fCurrentSize(1) 
+    {}
+
+    ~DynamicQueue() noexcept {
+        delete[] fElements;
     }
 
-    // --- TASK 3: DEBUG OUTPUT ---
-    void printStatus() const {
-        std::cout << "Buffer Status: " << (fData == nullptr ? "Unallocated" : "Allocated") << std::endl;
-        std::cout << "Count: " << fCount << ", Capacity: " << fCapacity << std::endl;
+    // --- 2g: ENQUEUE ---
+    void enqueue(const T& aValue) {
+        ensure_capacity();           // Make sure there is room
+        fElements[fLastIndex] = aValue; // Put item in the "Next Free Slot"
+        fLastIndex++;                // Move the marker forward
+    }
+
+    // --- 2h: DEQUEUE ---
+    void dequeue() {
+        if (fFirstIndex < fLastIndex) {
+            fFirstIndex++;           // Just move the front marker forward
+            adjust_capacity();       // See if the warehouse is now too big
+        }
+    }
+
+    // --- 2f: TOP ---
+    std::optional<T> top() const noexcept {
+        if (fFirstIndex == fLastIndex) {
+            return std::nullopt;     // Empty!
+        }
+        return fElements[fFirstIndex]; // Look at the front
     }
 };
-
-int main() {
-    // --- TASK 4: INSTANTIATION ---
-    // 1. Create an instance of SmartBuffer for integers named 'myBuffer'.
-    // 2. Call printStatus() to see if your default values are correct.
-    
-    std::cout << "Testing Default Constructor..." << std::endl;
-
-    // YOUR CODE HERE:
-
-    return 0;
-}
