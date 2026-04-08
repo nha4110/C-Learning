@@ -21,7 +21,7 @@ private:
     // 4. Point 'fStore' to 'lTemp'.
     // 5. Update 'fTotalSpace' to 'aNewCapacity'.
     void adjust_memory(size_t aNewCapacity) {
-
+        T* lTemp = new [aNewCapacity];
 }
 
     // Method Name: verify_growth
