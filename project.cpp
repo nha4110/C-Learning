@@ -1,64 +1,102 @@
-#pragma once
-#include <iostream>
-#include <optional>
+#include "TernaryTree.h"
 
-template <typename T>
-class DynamicSafe {
-private:
-    /* --- DATA MEMBERS --- */
+// 1b. Constructor
+template<typename T>
+TernaryTree<T>::TernaryTree(const T& aKey) : fKey(aKey) {
+    // [HINT]: Every new node starts with 3 empty children.
+    // Set each element in fSubTrees to point to the address of NIL.
+    for (size_t i = 0; i < 3; i++) {
+        fSubTrees[i] = &NIL;
+    }
+}
+
+// 1c. Destructor
+template<typename T>
+TernaryTree<T>::~TernaryTree() {
+    // [HINT]: Recurse through children. If a child is NOT NIL, delete it.
+    // [CRITICAL]: Deleting &NIL will crash the program.
+    for (size_t i = 0; i < 3; i++) {
+        if (!fSubTrees[i]->empty()) {
+            delete fSubTrees[i];
+        }
+    }
+}
+
+// 1d. Basic Queries
+template<typename T>
+bool TernaryTree<T>::empty() const {
+    // [HINT]: Compare 'this' pointer to '&NIL'.
+    return this == &NIL;
+}
+
+template<typename T>
+bool TernaryTree<T>::leaf() const {
+    // [HINT]: A leaf is a real node (not NIL) where all 3 children are NIL.
+    return !empty() && fSubTrees[0]->empty() && fSubTrees[1]->empty() && fSubTrees[2]->empty();
+}
+
+template<typename T>
+const T& TernaryTree<T>::operator*() const {
+    // [HINT]: Throw std::domain_error if empty.
+    if (empty()) throw std::domain_error("NIL has no value.");
+    return fKey;
+}
+
+// 1e. Subtree Management
+template<typename T>
+void TernaryTree<T>::addSubTree(size_t aSubtreeIndex, const TTree& aTTree) {
+    if (aSubtreeIndex >= 3) throw std::out_of_range("Illegal index");
     
-    // Member: fElements | Type: T*
-    // Purpose: The raw heap pointer for storage.
+    // [HINT]: Check if the slot is currently NIL. 
+    // If not, it means there is already a tree there (avoid memory leak).
+    if (!fSubTrees[aSubtreeIndex]->empty()) {
+        throw std::domain_error("Subtree is not NIL");
+    }
 
-    // Member: fStartIndex | Type: size_t
-    // Purpose: Index of the first item (where we 'remove').
+    // In a real exam, you'd use aTTree.clone().
+    // For now, let's assume clone() is implemented.
+    fSubTrees[aSubtreeIndex] = const_cast<TTree&>(aTTree).clone();
+}
 
-    // Member: fNextIndex | Type: size_t
-    // Purpose: Index where the next item will be 'added'.
+template<typename T>
+const TernaryTree<T>& TernaryTree<T>::removeSubTree(size_t aSubtreeIndex) {
+    if (aSubtreeIndex >= 3) throw std::out_of_range("Illegal index");
 
-    // Member: fCurrentCapacity | Type: size_t
-    // Purpose: Total size of the heap array.
+    // [HINT]: If the slot is NIL, there's nothing to remove.
+    if (fSubTrees[aSubtreeIndex]->empty()) {
+        throw std::domain_error("Subtree is NIL");
+    }
 
+    const TTree& result = *fSubTrees[aSubtreeIndex];
+    fSubTrees[aSubtreeIndex] = &NIL; // Reset the slot to empty
+    return result;
+}
 
-    /* --- PRIVATE ENGINE --- */
+// 1f. Recursive Height
+template<typename T>
+size_t TernaryTree<T>::height() const {
+    if (empty()) throw std::domain_error("Operation not supported");
+    if (leaf()) return 0;
 
-    // Method: resize_storage | Parameter: size_t aNewSize
-    // Logic: 
-    // 1. Create 'T* lNewData = new T[aNewSize]'.
-    // 2. Count active items: 'size_t lCount = fNextIndex - fStartIndex'.
-    // 3. Loop from 0 to lCount: 'lNewData[i] = fElements[fStartIndex + i]'.
-    // 4. Delete old memory: 'delete[] fElements'.
-    // 5. Update: fElements = lNewData, fCurrentCapacity = aNewSize.
-    // 6. Reset Indices: fStartIndex = 0, fNextIndex = lCount.
-    void resize_storage(size_t aNewSize);
+    // [HINT]: Find the maximum height among the 3 subtrees.
+    // [CRITICAL]: Only call .height() if a child is not empty!
+    size_t maxH = 0;
+    for (size_t i = 0; i < 3; i++) {
+        if (!fSubTrees[i]->empty()) {
+            size_t currentH = fSubTrees[i]->height();
+            if (currentH > maxH) maxH = currentH;
+        }
+    }
+    return 1 + maxH;
+}
 
-    // Method: ensure_growth
-    // Logic: If fNextIndex is equal to fCurrentCapacity, call resize_storage(fCurrentCapacity * 2).
-    void ensure_growth();
-
-    // Method: ensure_shrinkage
-    // Logic: If (fNextIndex - fStartIndex) <= fCurrentCapacity / 4 and fCurrentCapacity > 1:
-    //        call resize_storage(fCurrentCapacity / 2).
-    void ensure_shrinkage();
-
-public:
-    /* --- CANONICAL --- */
-
-    // Constructor: Initialize fElements(new T[1]), fStartIndex(0), fNextIndex(0), fCurrentCapacity(1).
-    // Destructor: delete[] fElements (must be noexcept).
-    // DELETE Copy Constructor and Copy Assignment.
-
-    /* --- OPERATIONS --- */
-
-    // Method: enqueue | Param: const T& aValue
-    // Logic: 1. ensure_growth() | 2. fElements[fNextIndex] = aValue | 3. fNextIndex++.
-    void enqueue(const T& aValue);
-
-    // Method: dequeue
-    // Logic: 1. If not empty (fStartIndex < fNextIndex), fStartIndex++ | 2. ensure_shrinkage().
-    void dequeue();
-
-    // Method: peek_front | Returns: std::optional<T>
-    // Logic: If empty return nullopt, else return fElements[fStartIndex].
-    std::optional<T> peek_front() const noexcept;
-};
+// Temporary Clone Implementation for Problem 1 to work
+template<typename T>
+TernaryTree<T>* TernaryTree<T>::clone() const {
+    if (empty()) return const_cast<TTree*>(this);
+    TTree* result = new TTree(fKey);
+    for (size_t i = 0; i < 3; i++) {
+        result->fSubTrees[i] = fSubTrees[i]->clone();
+    }
+    return result;
+}
