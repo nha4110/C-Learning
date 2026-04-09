@@ -1,64 +1,64 @@
 #pragma once
-
 #include <iostream>
 #include <optional>
 
 template <typename T>
-class SecureStorage {
+class DynamicSafe {
 private:
     /* --- DATA MEMBERS --- */
     
-    T* fStore;
-    size_t fCount;
-    size_t fTotalSpace;
-    /* --- PRIVATE ENGINE (The "Engine" logic) --- */
+    // Member: fElements | Type: T*
+    // Purpose: The raw heap pointer for storage.
 
-    // Method Name: adjust_memory | Parameter: size_t aNewCapacity
+    // Member: fStartIndex | Type: size_t
+    // Purpose: Index of the first item (where we 'remove').
+
+    // Member: fNextIndex | Type: size_t
+    // Purpose: Index where the next item will be 'added'.
+
+    // Member: fCurrentCapacity | Type: size_t
+    // Purpose: Total size of the heap array.
+
+
+    /* --- PRIVATE ENGINE --- */
+
+    // Method: resize_storage | Parameter: size_t aNewSize
     // Logic: 
-    // 1. Create a LOCAL temporary pointer (e.g., T* lTemp) and 'new' the aNewCapacity.
-    // 2. Use a 'for' loop to copy everything from 'fStore' into 'lTemp'.
-    // 3. 'delete[]' the old 'fStore'.
-    // 4. Point 'fStore' to 'lTemp'.
-    // 5. Update 'fTotalSpace' to 'aNewCapacity'.
-    void adjust_memory(size_t aNewCapacity) {
-        T* lTemp = new [aNewCapacity];
-}
+    // 1. Create 'T* lNewData = new T[aNewSize]'.
+    // 2. Count active items: 'size_t lCount = fNextIndex - fStartIndex'.
+    // 3. Loop from 0 to lCount: 'lNewData[i] = fElements[fStartIndex + i]'.
+    // 4. Delete old memory: 'delete[] fElements'.
+    // 5. Update: fElements = lNewData, fCurrentCapacity = aNewSize.
+    // 6. Reset Indices: fStartIndex = 0, fNextIndex = lCount.
+    void resize_storage(size_t aNewSize);
 
-    // Method Name: verify_growth
-    // Logic: If 'fCount' is equal to 'fTotalSpace', call 'adjust_memory' with double size.
-    void verify_growth();
+    // Method: ensure_growth
+    // Logic: If fNextIndex is equal to fCurrentCapacity, call resize_storage(fCurrentCapacity * 2).
+    void ensure_growth();
 
-    // Method Name: verify_shrinkage
-    // Logic: If 'fCount' is less than or equal to 'fTotalSpace' / 4, halve the size.
-    void verify_shrinkage();
-
+    // Method: ensure_shrinkage
+    // Logic: If (fNextIndex - fStartIndex) <= fCurrentCapacity / 4 and fCurrentCapacity > 1:
+    //        call resize_storage(fCurrentCapacity / 2).
+    void ensure_shrinkage();
 
 public:
-    /* --- CANONICAL METHODS (Question 4c) --- */
+    /* --- CANONICAL --- */
 
-    // Default Constructor
-    // Logic: Initialize fStore to 'new T[1]', fCount to 0, fTotalSpace to 1.
-    SecureStorage();
-
-    // Destructor
-    // Logic: 'delete[]' the fStore memory. Must be 'noexcept'.
-    ~SecureStorage() noexcept;
-
-    // Disable Copying
-    // Logic: Use '= delete' for Copy Constructor and Copy Assignment.
-
+    // Constructor: Initialize fElements(new T[1]), fStartIndex(0), fNextIndex(0), fCurrentCapacity(1).
+    // Destructor: delete[] fElements (must be noexcept).
+    // DELETE Copy Constructor and Copy Assignment.
 
     /* --- OPERATIONS --- */
 
-    // Method Name: insert | Parameter: const T& aValue
-    // Logic: 1. verify_growth() | 2. Put aValue at index fCount | 3. Increment fCount.
-    void insert(const T& aValue);
+    // Method: enqueue | Param: const T& aValue
+    // Logic: 1. ensure_growth() | 2. fElements[fNextIndex] = aValue | 3. fNextIndex++.
+    void enqueue(const T& aValue);
 
-    // Method Name: remove
-    // Logic: 1. If fCount > 0, decrement fCount | 2. verify_shrinkage().
-    void remove();
+    // Method: dequeue
+    // Logic: 1. If not empty (fStartIndex < fNextIndex), fStartIndex++ | 2. ensure_shrinkage().
+    void dequeue();
 
-    // Method Name: retrieve | Returns: std::optional<T>
-    // Logic: If empty, return nullopt. Otherwise, return the LAST item inserted (fCount - 1).
-    std::optional<T> retrieve() const noexcept;
+    // Method: peek_front | Returns: std::optional<T>
+    // Logic: If empty return nullopt, else return fElements[fStartIndex].
+    std::optional<T> peek_front() const noexcept;
 };
