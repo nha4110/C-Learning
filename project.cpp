@@ -1,102 +1,130 @@
-#include "TernaryTree.h"
+#include <iostream>
+#include <optional>
+#include <string>
+#include <cctype>
 
-// 1b. Constructor
+// =========================================================
+// PROBLEM 1: LIST DESTRUCTOR (Iterative approach)
+// =========================================================
 template<typename T>
-TernaryTree<T>::TernaryTree(const T& aKey) : fKey(aKey) {
-    // [HINT]: Every new node starts with 3 empty children.
-    // Set each element in fSubTrees to point to the address of NIL.
-    for (size_t i = 0; i < 3; i++) {
-        fSubTrees[i] = &NIL;
-    }
-}
-
-// 1c. Destructor
-template<typename T>
-TernaryTree<T>::~TernaryTree() {
-    // [HINT]: Recurse through children. If a child is NOT NIL, delete it.
-    // [CRITICAL]: Deleting &NIL will crash the program.
-    for (size_t i = 0; i < 3; i++) {
-        if (!fSubTrees[i]->empty()) {
-            delete fSubTrees[i];
-        }
-    }
-}
-
-// 1d. Basic Queries
-template<typename T>
-bool TernaryTree<T>::empty() const {
-    // [HINT]: Compare 'this' pointer to '&NIL'.
-    return this == &NIL;
-}
-
-template<typename T>
-bool TernaryTree<T>::leaf() const {
-    // [HINT]: A leaf is a real node (not NIL) where all 3 children are NIL.
-    return !empty() && fSubTrees[0]->empty() && fSubTrees[1]->empty() && fSubTrees[2]->empty();
-}
-
-template<typename T>
-const T& TernaryTree<T>::operator*() const {
-    // [HINT]: Throw std::domain_error if empty.
-    if (empty()) throw std::domain_error("NIL has no value.");
-    return fKey;
-}
-
-// 1e. Subtree Management
-template<typename T>
-void TernaryTree<T>::addSubTree(size_t aSubtreeIndex, const TTree& aTTree) {
-    if (aSubtreeIndex >= 3) throw std::out_of_range("Illegal index");
+List<T>::~List() noexcept 
+{
+    // 1) Assign fTail to a temporary Node variable lCurrent
     
-    // [HINT]: Check if the slot is currently NIL. 
-    // If not, it means there is already a tree there (avoid memory leak).
-    if (!fSubTrees[aSubtreeIndex]->empty()) {
-        throw std::domain_error("Subtree is not NIL");
+    // 2) Reset fTail
+    
+    // 3) While loop (check if lCurrent is not null)
+    {
+        // 4) Acquire lPrevious from lCurrent's previous link (use .lock())
+        
+        // 5) If lPrevious exists, reset its next link. Else, reset fHead.
+        
+        // 6) Advance: move lCurrent to lPrevious
     }
-
-    // In a real exam, you'd use aTTree.clone().
-    // For now, let's assume clone() is implemented.
-    fSubTrees[aSubtreeIndex] = const_cast<TTree&>(aTTree).clone();
 }
 
+// =========================================================
+// PROBLEM 2: DYNAMIC QUEUE (Amortized Analysis)
+// =========================================================
 template<typename T>
-const TernaryTree<T>& TernaryTree<T>::removeSubTree(size_t aSubtreeIndex) {
-    if (aSubtreeIndex >= 3) throw std::out_of_range("Illegal index");
+class DynamicQueue 
+{
+    // (Assume private members fElements, fFirstIndex, fLastIndex, fCurrentSize)
 
-    // [HINT]: If the slot is NIL, there's nothing to remove.
-    if (fSubTrees[aSubtreeIndex]->empty()) {
-        throw std::domain_error("Subtree is NIL");
+    void resize(size_t aNewSize) 
+    {
+        // Allocate lNewElements
+        // Loop to copy elements from fElements[fFirstIndex...] to lNewElements[0...]
+        // Delete old memory
+        // Reassign (fElements = lNewElements) and reset indices
     }
 
-    const TTree& result = *fSubTrees[aSubtreeIndex];
-    fSubTrees[aSubtreeIndex] = &NIL; // Reset the slot to empty
-    return result;
+    void ensure_capacity() 
+    {
+        // Check if fLastIndex reached capacity
+        // If size 0 -> resize(1). Else -> resize(fCurrentSize * 2)
+    }
+
+    void adjust_capacity() 
+    {
+        // Check if (fLastIndex - fFirstIndex) < (fCurrentSize / 4)
+        // If true and size > 1 -> resize(fCurrentSize / 2)
+    }
+
+public:
+    std::optional<T> top() const noexcept 
+    {
+        // Return element at fFirstIndex or std::nullopt if empty
+    }
+
+    void enqueue(const T& aValue) 
+    {
+        // Ensure capacity, insert at last index, increment last index
+    }
+
+    void dequeue() 
+    {
+        // Increment first index, then adjust capacity
+    }
+};
+
+// =========================================================
+// PROBLEM 3: PALINDROME ITERATOR (Bi-directional)
+// =========================================================
+
+// 3a) Move forward until an alphabetic character is found or end reached
+void PalindromeStringIterator::moveToNextIndex() 
+{
+    // Loop while fIndex < string length AND current char is NOT alpha
 }
 
-// 1f. Recursive Height
-template<typename T>
-size_t TernaryTree<T>::height() const {
-    if (empty()) throw std::domain_error("Operation not supported");
-    if (leaf()) return 0;
-
-    // [HINT]: Find the maximum height among the 3 subtrees.
-    // [CRITICAL]: Only call .height() if a child is not empty!
-    size_t maxH = 0;
-    for (size_t i = 0; i < 3; i++) {
-        if (!fSubTrees[i]->empty()) {
-            size_t currentH = fSubTrees[i]->height();
-            if (currentH > maxH) maxH = currentH;
-        }
-    }
-    return 1 + maxH;
+// 3b) Move backward until an alphabetic character is found or start reached
+void PalindromeStringIterator::moveToPreviousIndex() 
+{
+    // Loop while fIndex >= 0 AND current char is NOT alpha
 }
 
-// Temporary Clone Implementation for Problem 1 to work
-template<typename T>
-TernaryTree<T>* TernaryTree<T>::clone() const {
-    if (empty()) return const_cast<TTree*>(this);
-    TTree* result = new TTree(fKey);
-    for (size_t i = 0; i < 3; i++) {
-        result->fSubTrees[i] = fSubTrees[i]->clone();
-    }
-    return result;
+// 3d) Dereference operator
+char PalindromeStringIterator::operator*() const noexcept 
+{
+    // Return the character at fIndex converted to UPPERCASE
+}
+
+// 3e) Prefix Increment (++it)
+PalindromeStringIterator& PalindromeStringIterator::operator++() noexcept 
+{
+    // Increment fIndex, then call moveToNextIndex()
+}
+
+// 3f) Prefix Decrement (--it)
+PalindromeStringIterator& PalindromeStringIterator::operator--() noexcept 
+{
+    // Decrement fIndex, then call moveToPreviousIndex()
+}
+
+// 3g) Equality check
+bool PalindromeStringIterator::operator==(const PalindromeStringIterator& aOther) const noexcept 
+{
+    // Check if both fIndex AND fString (or reference) are the same
+}
+
+// Factory Methods (The Start/End positions)
+PalindromeStringIterator PalindromeStringIterator::begin() const noexcept 
+{
+    // Create copy, set fIndex to 0, moveToNextIndex(), return
+}
+
+PalindromeStringIterator PalindromeStringIterator::end() const noexcept 
+{
+    // Create copy, set fIndex to string length, return
+}
+
+PalindromeStringIterator PalindromeStringIterator::rbegin() const noexcept 
+{
+    // Create copy, set fIndex to (length - 1), moveToPreviousIndex(), return
+}
+
+PalindromeStringIterator PalindromeStringIterator::rend() const noexcept 
+{
+    // Create copy, set fIndex to -1, return
 }
