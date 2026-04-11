@@ -10,16 +10,26 @@ template<typename T>
 List<T>::~List() noexcept 
 {
     // 1) Assign fTail to a temporary Node variable lCurrent
+    Node lCurrent = fTail;
     
     // 2) Reset fTail
+    fTail.reset();
     
     // 3) While loop (check if lCurrent is not null)
+    while (lCurrent != nullptr)
     {
+        Node lPrevious = lCurrent->lPrevious.lock();
         // 4) Acquire lPrevious from lCurrent's previous link (use .lock())
         
         // 5) If lPrevious exists, reset its next link. Else, reset fHead.
-        
+        if (lPrevious != nullptr) {
+            lPrevious->lNext.reset();
+        }
+        else {
+            fHead.reset();
+        }
         // 6) Advance: move lCurrent to lPrevious
+        lCurrent = lPrevious
     }
 }
 
@@ -29,10 +39,27 @@ List<T>::~List() noexcept
 template<typename T>
 class DynamicQueue 
 {
+    private:
+        T* fElements;
+        size_t fFirstIndex;
+        size_t fLastIndex;
+        size_t fCurrentSize;
+    public:
     // (Assume private members fElements, fFirstIndex, fLastIndex, fCurrentSize)
 
     void resize(size_t aNewSize) 
     {
+        T* lNewElements = new T[aNewSize];
+        lCount = fLastIndex - fFirstIndex;
+        for (size_t i = 0; i < lCount) {
+            lNewElements = fElements[fFirstIndex + i];
+        }
+        delete[] fElements;
+        fElements = lNewElements;
+        fFirstIndex = 0;
+        fLastIndex = lCount;
+        fCurrentSize = aNewSize;
+
         // Allocate lNewElements
         // Loop to copy elements from fElements[fFirstIndex...] to lNewElements[0...]
         // Delete old memory
@@ -41,12 +68,19 @@ class DynamicQueue
 
     void ensure_capacity() 
     {
+        if (fLastIndex == fCurrentSize) {
+            if (fCurrentSize == 0) {resize(1)}
+            else {resize(fCurrentSize * 2)}
+        }
         // Check if fLastIndex reached capacity
         // If size 0 -> resize(1). Else -> resize(fCurrentSize * 2)
     }
 
     void adjust_capacity() 
     {
+        if ((fLastIndex - fFirstIndex) < (fCurrentSize / 4) && fCurrentSize > 1) {
+            resize(fCurrentSize / 2);
+        }
         // Check if (fLastIndex - fFirstIndex) < (fCurrentSize / 4)
         // If true and size > 1 -> resize(fCurrentSize / 2)
     }
@@ -55,76 +89,87 @@ public:
     std::optional<T> top() const noexcept 
     {
         // Return element at fFirstIndex or std::nullopt if empty
+        if (fFirstIndex != fLastIndex) {
+            return fElements[fFirstIndex];
+        }
+        else {
+            return std::nullopt;
+        }
     }
 
     void enqueue(const T& aValue) 
     {
+        ensure_capacity();
+        fElements[fLastIndex] = aValue;
+        fLastIndex++;
         // Ensure capacity, insert at last index, increment last index
     }
 
     void dequeue() 
     {
+        fFirstIndex++;
+        adjust_capacity();
         // Increment first index, then adjust capacity
     }
 };
 
+
 // =========================================================
-// PROBLEM 3: PALINDROME ITERATOR (Bi-directional)
+// PROBLEM 3: PALINDROME ITERATOR (Expanded Guidance)
 // =========================================================
 
-// 3a) Move forward until an alphabetic character is found or end reached
+// 3a) Move forward 
 void PalindromeStringIterator::moveToNextIndex() 
 {
-    // Loop while fIndex < string length AND current char is NOT alpha
+    
+    // HINT: Use static_cast<int>(fString.length()) to compare with fIndex safely.
+    // LOGIC: 
+    // While fIndex is less than length AND the character at fString[fIndex] 
+    // is NOT an alphabet letter ( !std::isalpha(...) ), increment fIndex.
 }
 
-// 3b) Move backward until an alphabetic character is found or start reached
+// 3b) Move backward
 void PalindromeStringIterator::moveToPreviousIndex() 
 {
-    // Loop while fIndex >= 0 AND current char is NOT alpha
+    // LOGIC:
+    // While fIndex is >= 0 AND current character is NOT alpha, decrement fIndex.
 }
+
+// 3c) Constructor
+// HINT: Initialize fString(aString) and fIndex(0).
 
 // 3d) Dereference operator
 char PalindromeStringIterator::operator*() const noexcept 
 {
-    // Return the character at fIndex converted to UPPERCASE
+    // HINT: Access char at fIndex, pass it to std::toupper, 
+    // and cast back to (char).
 }
 
 // 3e) Prefix Increment (++it)
 PalindromeStringIterator& PalindromeStringIterator::operator++() noexcept 
 {
-    // Increment fIndex, then call moveToNextIndex()
+    // HINT: Move fIndex forward by 1, then immediately call 
+    // moveToNextIndex() to "skip" punctuation/spaces.
+    return *this;
 }
 
 // 3f) Prefix Decrement (--it)
 PalindromeStringIterator& PalindromeStringIterator::operator--() noexcept 
 {
-    // Decrement fIndex, then call moveToPreviousIndex()
+    // HINT: Move fIndex backward by 1, then immediately call 
+    // moveToPreviousIndex() to "skip" punctuation/spaces.
+    return *this;
 }
 
 // 3g) Equality check
 bool PalindromeStringIterator::operator==(const PalindromeStringIterator& aOther) const noexcept 
 {
-    // Check if both fIndex AND fString (or reference) are the same
+    // HINT: Iterators are equal if they belong to the same fString 
+    // address and have the same fIndex.
 }
 
-// Factory Methods (The Start/End positions)
-PalindromeStringIterator PalindromeStringIterator::begin() const noexcept 
-{
-    // Create copy, set fIndex to 0, moveToNextIndex(), return
-}
-
-PalindromeStringIterator PalindromeStringIterator::end() const noexcept 
-{
-    // Create copy, set fIndex to string length, return
-}
-
-PalindromeStringIterator PalindromeStringIterator::rbegin() const noexcept 
-{
-    // Create copy, set fIndex to (length - 1), moveToPreviousIndex(), return
-}
-
-PalindromeStringIterator PalindromeStringIterator::rend() const noexcept 
-{
-    // Create copy, set fIndex to -1, return
-}
+// 3h-3k) Factory Methods
+// begin(): Start at 0, call moveToNextIndex() to find first letter.
+// end():   Set fIndex to fString.length() (this is the "stop" marker).
+// rbegin(): Start at length-1, call moveToPreviousIndex() to find last letter.
+// rend():  Set fIndex to -1 (this is the "stop" marker for backward).
