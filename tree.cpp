@@ -31,214 +31,188 @@ private:
 public:
     static TTree NIL;
 
-    // =========================================================
-    // PROBLEM 1: BASIC INFRASTRUCTURE [132 Marks]
-    // =========================================================
+    /**
+     * PROBLEM 1: INFRASTRUCTURE
+     */
 
-    // 1a) [22 Marks]
-    // Task: Remove a subtree and return it.
-    // Logic Checklist:
-    // [ ] Check if the subtree at aSubtreeIndex is NIL.
-    // [ ] If NIL, throw std::domain_error.
-    // [ ] Save the subtree address to a temporary variable.
-    // [ ] Set the pointer in fSubTrees[aSubtreeIndex] to &NIL.
-    // [ ] Return the saved constant reference.
-    const TTree& removeSubTree(size_t aSubtreeIndex) {
-        
-        if (fSubTrees[aSubtreeIndex] == nullptr) {
-            throw std::domain_error("subtree is nil");
+    // remove a subtree, may throw a domain error [22]  check for nil = nil return function
+    const TTree& removeSubTree( size_t aSubtreeIndex ); {
+        if (fSubTree[aSubtreeIndex] == nullptr) {
+            throw std::domain_error("Error subtree is nil");
         }
-        const TTree& temp = *fSubTrees[aSubtreeIndex];
-        fSubTrees[aSubtreeIndex] = &NIL;
-        return temp;
-        // what i can understand == nullptr to check if its empty or not to throw domain error
-        // if not skip function call temp to call *fSubTree[] where after we can made fsubtree = &NIL and return the function 
-        // because temp = fsubtree[] and fsubtree[] = nil
+        const TTree& lResult = fSubTree[aSubtreeIndex];
+        fSubtree[aSubtreeIndex] = &NIL;
+        return lResult;
     }
 
-    // 1b) [18 Marks]
-    // Task: Add a subtree at the given index.
-    // Logic Checklist:
-    // [ ] Check if aSubtreeIndex is valid (0, 1, or 2).
-    // [ ] Check if the slot fSubTrees[aSubtreeIndex] is currently &NIL.
-    // [ ] If invalid or occupied, throw std::domain_error.
-    // [ ] Use .clone() on aTTree to create a deep copy and avoid memory leaks.
-    // [ ] Assign the clone result to the slot.
-    void addSubTree(size_t aSubtreeIndex, const TTree& aTTree) {
-        
+    // add a subtree; must avoid memory leaks; may throw domain error [18] check all 3 value for NIl & clone
+    void addSubTree( size_t aSubtreeIndex, const TTree& aTTree ) {
+        if (aSubtreeIndex > 2 || fSubTrees[aSubtreeIndex] != &NIL) {
+            throw std::domain_error("error subtree is nil");
+        }
+        fSubtrees[aSubtreeIndex] = aTTree.clone();
     }
 
-    // 1c) [10 Marks]
-    // Task: L-Value Constructor.
-    // Logic Checklist:
-    // [ ] Initialize fKey with the provided aKey.
-    // [ ] Ensure all 3 elements of fSubTrees are initialized to &NIL.
-    TernaryTree(const T& aKey) {
-        // YOUR CODE HERE
+    // TernaryTree l-value constructor [10] = NIl all 3 value
+    TernaryTree( const T& aKey ) {
+        for (size_t i = 0; i < 3; i++) {
+            fSubtrees[i] = &NIl;
+        }
     }
 
-    // 1d) [14 Marks]
-    // Task: Destructor.
-    // Logic Checklist:
-    // [ ] Loop through the subtrees array.
-    // [ ] If a subtree is NOT &NIL, delete it.
-    // [ ] IMPORTANT: Never delete &NIL itself.
+    // destructor (free sub-trees, must not free empty trees) [14] delete all 3 value not just 1
     ~TernaryTree() {
-        // YOUR CODE HERE
+        for (size_t i = 0; i < 3; i++) {
+            if (fSubTrees[i] != &NIL) {
+                delete[] fSubTrees[i];
+            }
+        }
     }
 
-    // 1e) [6 Marks]
-    // Task: Dereference operator.
-    // Logic Checklist:
-    // [ ] Check if the current tree is empty via &NIL.
-    // [ ] If empty, throw std::domain_error.
-    // [ ] Return the payload fKey.
+    // return key value, may throw domain_error if empty [6] check empty throw error + return fkey
     const T& operator*() const {
-        // YOUR CODE HERE
+        if (empty()) {
+            throw std::domain_error("operation is not supported");
+            return fKey;
+        }
     }
 
-    // 1f) [4 Marks]
-    // Task: Check if tree is empty.
-    // Logic Checklist:
-    // [ ] Return true if 'this' pointer matches the address of &NIL.
+    // returns true if this ternary tree is empty [4] return this nil
     bool empty() const {
-        // YOUR CODE HERE
+        retunr this == &NIl;
     }
 
-    // 1g) [10 Marks]
-    // Task: Check if node is a leaf.
-    // Logic Checklist:
-    // [ ] A node is a leaf if it is NOT empty AND all 3 subtrees are &NIL.
+    // returns true if this ternary tree is a leaf [10] check 3 value if  not nil return false
     bool leaf() const {
-        // YOUR CODE HERE
+        if (empty()) return false;
+        for (size_t i = 0; i < 3; i++) {
+            if (fSubTrees[i] != &NIL) {
+                return false;
+            }
+        }
     }
 
-    // 1h) [48 Marks]
-    // Task: Calculate height.
-    // Logic Checklist:
-    // [ ] If empty(), throw std::domain_error (height is undefined).
-    // [ ] If leaf(), return 0.
-    // [ ] Recursively call height() on all 3 subtrees.
-    // [ ] Return 1 + the maximum value among the three child heights.
+    // return height of ternary tree, may throw domain_error if empty [48] 
+    // use 2 function empty(domain) + leaf(0); maxH = 0; check all 3 value if not nil change maxH
+    // std::max fsubtree height => 1 +maxH
     size_t height() const {
-        // YOUR CODE HERE
+        if (empty()) {
+            throw std::domain_error("operation not support");
+        }
+        if (leaf()) {
+            return 0
+        }
+        size_t maxH = 0;
+        for (size_t i = 0; i < 3; i++) {
+            if (fSubTrees[i] != &NIL) {
+                maxH = std::max(maxH, fSubTrees[i]->height());
+            }
+        }
+        return 1 + maxH;
     }
 
-    // =========================================================
-    // PROBLEM 2: COPY CONTROL [56 Marks]
-    // =========================================================
+    /**
+     * PROBLEM 2: COPY CONTROL
+     */
 
-    // 2a) [10 Marks]
-    // Task: Copy Constructor.
-    // Logic Checklist:
-    // [ ] Check if aOtherTTree is &NIL; throw domain_error if so.
-    // [ ] Copy the key and clone() all non-empty subtrees.
-    TernaryTree(const TTree& aOtherTTree) {
-        // YOUR CODE HERE
+    // copy constructor, must not copy empty ternary tree [10] 
+    // if aOtherTTre empty throw error
+    // clone all 3 value to aOtherTTree
+    TernaryTree( const TTree& aOtherTTree ): fKey(aOtherTTree.fKey) {
+        if (aOtherTTree.empty()) {
+            throw std::domain_error("nil as sourse not permited")
+        }
+        for (size_t i = 0; i < 3; i++) {
+            fSubTree[i] = aOtherTTree.fSubTrees[i]->clone();
+        }
     }
 
-    // 2b) [36 Marks]
-    // Task: Copy Assignment Operator.
-    // Logic Checklist:
-    // [ ] Handle self-assignment check (this != &aOtherTTree).
-    // [ ] Throw domain_error if source is &NIL.
-    // [ ] Clean up existing memory (delete non-NIL subtrees).
-    // [ ] Deep copy fKey and clone() all subtrees from source.
-    TTree& operator=(const TTree& aOtherTTree) {
-        // YOUR CODE HERE
+    // copy assignment operator, may throw domain error on NIL [36] 
+    // aotherttree empty domain error
+    // copy assing check if its not copyto aOtherTTree yet or not
+    // if not delete using ~Ternarytree copy fkey to aotherttree fkey and loop clone the fsubtree
+    TTree& operator=( const TTree& aOtherTTree ) {
+        if (aOtherTTree.empty()) {
+            throw std::domain_error("operation is not permited");
+        }
+        if (this != &aOtherTTree) {
+            this->~TernaryTree();
+            fKey = aOtherTTree.fKey;
+            for (size_t i = 0; i < 3; i++) {
+                fSubTree[i] = aOtherTTree.fSubTrees[i]->clone();
+            }
+        }
+        return *this;
     }
 
-    // 2c) [10 Marks]
-    // Task: Clone method.
-    // Logic Checklist:
-    // [ ] If empty(), return 'this'.
-    // [ ] Else, return a 'new' TernaryTree that is a deep copy of the current node.
+    // clone ternary tree, must not copy empty trees [10] 
+    // check using ? const_cast
+    // hard
     TSubTree clone() const {
-        // YOUR CODE HERE
+        return empty() ? const_cast<TSubTree>(this) : new TTree(*This);
     }
 
-    // =========================================================
-    // PROBLEM 3: MOVE SEMANTICS [60 Marks]
-    // =========================================================
+    /**
+     * PROBLEM 3: MOVE SEMANTICS
+     */
 
-    // 3a) [12 Marks]
-    // Task: R-Value Constructor (Key).
-    // Logic Checklist:
-    // [ ] Use std::move to take the key. Initialize subtrees to &NIL.
-    TernaryTree(T&& aKey) {
-        // YOUR CODE HERE
+    // TTree r-value constructor [12] 
+    // header add the move fkey akey
+    TernaryTree( T&& aKey ): fKey(std::move(aKey)) {
+        for (size_t i = 0; i < 3; i++) {
+            fSubTree[i]; &NIl;
+        }
+    } 
+
+    // move constructor [12]
+    // head add fkey aotherttre fkey
+    // copy fsubtree i to other and other = &NIl
+    TernaryTree( TTree&& aOtherTTree ): fKey(std::move(aOtherTTree.fKey)) {
+        for (size_t i = 0; i < 3; i++) {
+            fSubTrees[i] = aOtherTree.fSubTrees[i];
+            aOtherTTree.fSubTrees[i] = &NIl;
+        }
+    } 
+
+    // move assignment operator [36] 
+    // check if this assign operator = aothertree if not delete, fKey = move aother tree i
+    //  aother = nil
+    // if this operator == aotherttre return this
+    TTree& operator=( TTree&& aOtherTTree ) 
+    {
+        if (this != &aOtherTTree) {
+            this->~TernaryTree();
+            for (size_t i = 0; i < 3; i++) {
+                fKey = std::move(aOtherTTree.fSubTrees[i]);
+                aOtherTTree.fSubTrees[i] = &NIL;
+            }
+        }
+        return *this;
     }
 
-    // 3b) [12 Marks]
-    // Task: Move Constructor (Tree).
-    // Logic Checklist:
-    // [ ] Steal the fKey and subtree pointers from aOtherTTree.
-    // [ ] Set source subtrees to &NIL so the source becomes a leaf/empty.
-    TernaryTree(TTree&& aOtherTTree) {
-        // YOUR CODE HERE
+    /**
+     * PROBLEM 4: PREFIX ITERATOR
+     */
+
+    // push subtree of aNode right-to-left [30] 
+    void push_subtrees( const TTree* aNode ) {
+        if (!aNode->getRight().empty() fStack.push(&aNode->getRight()));
+        if (!aNode->getMiddle().empty() fStack.push(&aNode->getMiddle()));
+        if (!aNode->getLeft().empty() fStack.push(&aNode->getLeft()));
     }
 
-    // 3c) [36 Marks]
-    // Task: Move Assignment Operator.
-    // Logic Checklist:
-    // [ ] Check self-assignment.
-    // [ ] Clean up current memory.
-    // [ ] Steal data from source and reset source pointers to &NIL.
-    TTree& operator=(TTree&& aOtherTTree) {
-        // YOUR CODE HERE
+    // iterator constructor [12] 
+    TernaryTreePrefixIterator( const TTree* aTTree ) {
+        if (aTTree && !aTTree->empty() fStack.push(aTTree));
     }
 
-    // Getters for Iterator
-    const TTree& getLeft() const { return *fSubTrees[0]; }
-    const TTree& getMiddle() const { return *fSubTrees[1]; }
-    const TTree& getRight() const { return *fSubTrees[2]; }
-};
-
-// =========================================================
-// PROBLEM 4: PREFIX ITERATOR [98 Marks]
-// =========================================================
-
-template <typename T>
-class TernaryTreePrefixIterator {
-private:
-    std::stack<const TernaryTree<T>*> fStack;
-
-    // 4a) [30 Marks]
-    // Task: Push non-empty subtrees to stack for pre-order.
-    // Logic Checklist:
-    // [ ] To achieve L -> M -> R order from a stack, you must push in REVERSE.
-    // [ ] Push Right if not NIL, then Middle if not NIL, then Left if not NIL.
-    void push_subtrees(const TernaryTree<T>* aNode) {
-        // YOUR CODE HERE
-    }
-
-public:
-    // 4b) [12 Marks]
-    // Task: Iterator Constructor.
-    // Logic Checklist:
-    // [ ] If aTTree is not NIL, push it onto the stack to start.
-    TernaryTreePrefixIterator(const TernaryTree<T>* aTTree) {
-        // YOUR CODE HERE
-    }
-
-    // 4c) [12 Marks]
-    // Task: Prefix Increment (++it).
-    // Logic Checklist:
-    // [ ] Pop the current top node.
-    // [ ] Call push_subtrees() on the node you just popped.
+    // prefix increment [12] 
     TernaryTreePrefixIterator& operator++() {
-        // YOUR CODE HERE
-    }
+        const TernaryTree<T>* current = fStack.top();
+        fStack.pop();
+        push_subtrees(current);
+        return *this; 
+    } 
 
-    // 4d) [12 Marks]
-    // Task: Equality operator.
-    // Logic Checklist:
-    // [ ] Compare the stack size and (if not empty) the address of the top element.
-    bool operator==(const TernaryTreePrefixIterator& aOtherIter) const {
-        // YOUR CODE HERE
-    }
-};
-
-// Static member initialization
-template <typename T>
-TernaryTree<T> TernaryTree<T>::NIL;
+    // iterator equivalence [12] 
+    bool operator==( const TernaryTreePrefixIterator& aOtherIter ) const

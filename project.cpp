@@ -2,51 +2,40 @@
 #include <optional>
 #include <string>
 #include <cctype>
-#include <memory>
 
 // =========================================================
 // PROBLEM 1: LIST DESTRUCTOR (Iterative approach)
 // =========================================================
-// CONTEXT: Default destruction is recursive and causes Stack Overflow.
-// SOLUTION: Start from fTail and move backward using previous links.
 template<typename T>
 List<T>::~List() noexcept 
 {
-    // 1) Assign fTail to a temporary Node variable lCurrent.
+    // 1) Assign fTail to a temporary Node variable lCurrent
     Node lCurrent = fTail;
-    // 2) Reset fTail (sets the member pointer to null).
+    
+    // 2) Reset fTail
     fTail.reset();
-    // 3) While loop (check if lCurrent is not null):
+    
+    // 3) While loop (check if lCurrent is not null)
     while (lCurrent != nullptr)
     {
+        Node lPrevious = lCurrent->lPrevious.lock();
+        // 4) Acquire lPrevious from lCurrent's previous link (use .lock())
         
-        Node lPrevious = lCurrent->lPreviouslock();
-        // 4) Acquire lPrevious from lCurrent's previous link.
-        // NOTE: previous links are usually weak_ptr, so use .lock() to get a shared_ptr.
-        
-        // 5) If lPrevious exists, reset its NEXT link to break the chain.
-        //    Else (if lPrevious is null), it means we are at the head; reset fHead.
-        if (lPrevious != nullptr)
-        {
-            lPrevious->fNext.reset();
+        // 5) If lPrevious exists, reset its next link. Else, reset fHead.
+        if (lPrevious != nullptr) {
+            lPrevious->lNext.reset();
         }
-        else 
-        {
+        else {
             fHead.reset();
         }
-        lCurrent = lPrevious;
-        
-        // 6) Advance: move lCurrent to lPrevious.
+        // 6) Advance: move lCurrent to lPrevious
+        lCurrent = lPrevious
     }
 }
 
 // =========================================================
 // PROBLEM 2: DYNAMIC QUEUE (Amortized Analysis)
 // =========================================================
-// CONTEXT: Maintain O(1) amortized cost. Resize logic is key.
-// fFirstIndex: Index of the front element.
-// fLastIndex: Index where the NEXT element will be inserted.
-// fCurrentSize: The physical capacity of the allocated array.
 template<typename T>
 class DynamicQueue 
 {
@@ -56,58 +45,55 @@ class DynamicQueue
         size_t fLastIndex;
         size_t fCurrentSize;
     public:
+    // (Assume private members fElements, fFirstIndex, fLastIndex, fCurrentSize)
+
     void resize(size_t aNewSize) 
     {
-        lNewElements = new T[aNewSize];
+        T* lNewElements = new T[aNewSize];
         lCount = fLastIndex - fFirstIndex;
-        for (size_t i = 0; i < lCount; i++) {
-            lNewElements[i] = fElements[fFirstIndex + i];
+        for (size_t i = 0; i < lCount) {
+            lNewElements = fElements[fFirstIndex + i];
         }
         delete[] fElements;
         fElements = lNewElements;
         fFirstIndex = 0;
         fLastIndex = lCount;
         fCurrentSize = aNewSize;
-        // 1. Allocate aNewElements (new T[aNewSize]).
-        // 2. Calculate current element count: lCount = fLastIndex - fFirstIndex.
-        // 3. Loop: Copy elements from fElements[fFirstIndex + i] to lNewElements[i].
-        // 4. Delete old fElements array.
-        // 5. Update: fElements = lNewElements, fFirstIndex = 0, fLastIndex = lCount, fCurrentSize = aNewSize.
+
+        // Allocate lNewElements
+        // Loop to copy elements from fElements[fFirstIndex...] to lNewElements[0...]
+        // Delete old memory
+        // Reassign (fElements = lNewElements) and reset indices
     }
 
     void ensure_capacity() 
     {
-        if (fLastIndex == fCurrentSize && fCurrentSize == 0) {
-            resize(1);
+        if (fLastIndex == fCurrentSize) {
+            if (fCurrentSize == 0) {resize(1)}
+            else {resize(fCurrentSize * 2)}
         }
-        else {
-            resize(fCurrentSize * 2);
-        }
-        
-        // If fLastIndex == fCurrentSize:
-        //   If capacity is 0 -> resize(1).
-        //   Else -> resize(fCurrentSize * 2).
+        // Check if fLastIndex reached capacity
+        // If size 0 -> resize(1). Else -> resize(fCurrentSize * 2)
     }
 
     void adjust_capacity() 
     {
-        // Check if (fLastIndex - fFirstIndex) < (fCurrentSize / 4).
-        // If true AND fCurrentSize > 1 -> resize(fCurrentSize / 2).
         if ((fLastIndex - fFirstIndex) < (fCurrentSize / 4) && fCurrentSize > 1) {
             resize(fCurrentSize / 2);
         }
+        // Check if (fLastIndex - fFirstIndex) < (fCurrentSize / 4)
+        // If true and size > 1 -> resize(fCurrentSize / 2)
     }
 
 public:
     std::optional<T> top() const noexcept 
     {
-        // If queue is empty (fFirstIndex == fLastIndex), return std::nullopt.
-        // Else, return fElements[fFirstIndex].
-        if (fFirstIndex == fLastIndex) {
-            return std::nullopt;
+        // Return element at fFirstIndex or std::nullopt if empty
+        if (fFirstIndex != fLastIndex) {
+            return fElements[fFirstIndex];
         }
         else {
-            return fElements[fFirstIndex];
+            return std::nullopt;
         }
     }
 
@@ -116,117 +102,100 @@ public:
         ensure_capacity();
         fElements[fLastIndex] = aValue;
         fLastIndex++;
+        // Ensure capacity, insert at last index, increment last index
     }
 
     void dequeue() 
     {
-        fFirstIndex++.
-        adjust_capacity().
+        fFirstIndex++;
+        adjust_capacity();
+        // Increment first index, then adjust capacity
     }
 };
 
-// =========================================================
-// PROBLEM 3: PALINDROME ITERATOR (Bi-directional)
-// =========================================================
-// CONTEXT: Skips spaces/punctuation. Returns characters in UPPERCASE.
-// fString: The source string.
-// fIndex: Current position in the string (int allows -1 for rend).
 
-// 3a) Move forward
-void PalindromeStringIterator::moveToNextIndex() {
-    // While fIndex < string length AND fString[fIndex] is NOT an alphabet letter:
-    //   increment fIndex.
-    // Use: std::isalpha(fString[fIndex]) and static_cast<int>(fString.length()).
-    while (fIndex < static_cast<int>(fString.length())  && std::isalpha(fString[fIndex])) {
+// =========================================================
+// PROBLEM 3: PALINDROME ITERATOR (Expanded Guidance)
+// =========================================================
+
+// 3a) Move forward 
+void PalindromeStringIterator::moveToNextIndex() 
+{
+    while (!(fIndex < static_cast<int>(fString.lenght())) && !std::isalpha(fIndex))
+    {
+        /* code */
         fIndex++;
     }
+    
+    // HINT: Use static_cast<int>(fString.length()) to compare with fIndex safely.
+    // LOGIC: 
+    // While fIndex is less than length AND the character at fString[fIndex] 
+    // is NOT an alphabet letter ( !std::isalpha(...) ), increment fIndex.
 }
 
 // 3b) Move backward
-void PalindromeStringIterator::moveToPreviousIndex() {
-    // While fIndex >= 0 AND fString[fIndex] is NOT an alphabet letter:
-    //   decrement fIndex.
+void PalindromeStringIterator::moveToPreviousIndex() 
+{
+    while (fIndex >= 0 && !std::isalpha(fIndex))
+    {
+        /* code */
+        fIndex--;
+    }
+    
+    // LOGIC:
+    // While fIndex is >= 0 AND current character is NOT alpha, decrement fIndex.
 }
+
+// 3c) Constructor
+// HINT: Initialize fString(aString) and fIndex(0).
+ 
+ 
+PalindromeStringIterator::PalindromeStringIterator(const std::string& aString): fString(new  string[aString]), fIndex(0) {}
 
 // 3d) Dereference operator
 char PalindromeStringIterator::operator*() const noexcept 
 {
-    // Return character at fString[fIndex] converted to UPPERCASE.
-    // Use: static_cast<char>(std::toupper(fString[fIndex])).
+    // HINT: Access char at fIndex, pass it to std::toupper, 
+    // and cast back to (char).
+    //idk
 }
 
 // 3e) Prefix Increment (++it)
 PalindromeStringIterator& PalindromeStringIterator::operator++() noexcept 
 {
-    // 1. increment fIndex.
-    // 2. call moveToNextIndex() to find the next valid letter.
-    // 3. return *this.
+    // HINT: Move fIndex forward by 1, then immediately call 
+    // moveToNextIndex() to "skip" punctuation/spaces.
+    fIndex.movetoNextIndex();
+    return *this;
 }
 
 // 3f) Prefix Decrement (--it)
 PalindromeStringIterator& PalindromeStringIterator::operator--() noexcept 
 {
-    // 1. decrement fIndex.
-    // 2. call moveToPreviousIndex() to find the previous valid letter.
-    // 3. return *this.
+    // HINT: Move fIndex backward by 1, then immediately call 
+    // moveToPreviousIndex() to "skip" punctuation/spaces.
+    fIndex.moveToPreviousIndex();
+    return *this;
 }
 
 // 3g) Equality check
 bool PalindromeStringIterator::operator==(const PalindromeStringIterator& aOther) const noexcept 
 {
-    // Iterators are equal if they belong to the same fString memory address
-    // AND have the same fIndex. 
-    // Logic: (&fString == &aOther.fString) && (fIndex == aOther.fIndex).
+    // HINT: Iterators are equal if they belong to the same fString 
+    // address and have the same fIndex.
+    //idk
 }
 
-// 3h-k) Factory Methods (The Setup)
-PalindromeStringIterator PalindromeStringIterator::begin() const noexcept 
-{
-    // 1. Create copy of this iterator.
-    // 2. Set fIndex to 0.
-    // 3. call moveToNextIndex() to land on the first actual letter.
-    // 4. Return copy.
+// 3h-3k) Factory Methods
+// begin(): Start at 0, call moveToNextIndex() to find first letter.
+// end():   Set fIndex to fString.length() (this is the "stop" marker).
+// rbegin(): Start at length-1, call moveToPreviousIndex() to find last letter.
+// rend():  Set fIndex to -1 (this is the "stop" marker for backward).
+void favtoryMethod() {
+// what tf start at 0 
+    moveToNextIndex();
+    fIndex == fString.length();
+    moveToPreviousIndex();
+    fIndex == -1
+
 }
-
-PalindromeStringIterator PalindromeStringIterator::end() const noexcept 
-{
-    // Return copy with fIndex set to fString.length() (The "Past-the-end" marker).
-}
-
-PalindromeStringIterator PalindromeStringIterator::rbegin() const noexcept 
-{
-    // 1. Create copy.
-    // 2. Set fIndex to length - 1.
-    // 3. call moveToPreviousIndex() to land on the last actual letter.
-    // 4. Return copy.
-}
-
-PalindromeStringIterator PalindromeStringIterator::rend() const noexcept 
-{
-    // Return copy with fIndex set to -1 (The "Before-the-start" marker).
-}
-
-
-// =========================================================
-// PROBLEM 4: THEORY QUESTIONS
-// =========================================================
-
-// 4a) What is a weak pointer and when do we use it? 
-
-// 4b) How do we guarantee preconditions for operations in C++? 
-
-// 4c) What are the canonical methods in C++? 
-
-// 4d) Is Quick Sort strictly better than Merge Sort? Justify. 
-
-// 4e) What is the purpose of an empty tree? Justify. 
-
-// 4f) Which modern C++ abstraction do we use when we need to return a value that does not exist? 
-
-// 4g) What does amortized analysis show? 
-
-// 4h) What is a load factor and what are the recommended factors, thresholds, and aims for expansion and contraction of dynamic memory? 
-
-// 4i) What is required to test the equivalence of iterators? 
-
-// 4j) When do we need to implement a state machine?
